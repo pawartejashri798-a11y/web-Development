@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Q6 Expense Dashboard</title><link rel="stylesheet" href="../common.css">
+<style>.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.sum div{padding:12px;border-radius:8px;background:#eef2ff;text-align:center}.sum b{display:block;font-size:20px}
+.alert{background:#fee2e2;color:#991b1b;padding:10px;border-radius:6px;margin-bottom:10px}.warn{background:#fef3c7;color:#92400e}.inc{color:#16a34a}.exp{color:#dc2626}</style></head><body>
+<header><h1>Expense Management Dashboard</h1></header><main>
+<div class="card"><h2>Add Transaction</h2><div class="row">
+<select id="type"><option value="expense">Expense</option><option value="income">Income</option></select>
+<input id="desc" placeholder="Description"><input id="amt" type="number" min="0" step="0.01" placeholder="Amount">
+<select id="catg"><option>Food</option><option>Travel</option><option>Rent</option><option>Shopping</option><option>Bills</option><option>Salary</option><option>Other</option></select>
+<input id="date" type="date"><button onclick="add()">Add</button></div><div class="err" id="err"></div></div>
+<div class="card"><h2>Filters & Budget</h2><div class="row">Month: <input type="month" id="fm" onchange="draw()"> From: <input type="date" id="ff" onchange="draw()"> To: <input type="date" id="ft" onchange="draw()">
+Monthly budget: <input type="number" id="budget" style="width:110px" onchange="saveBudget()"><button class="sec" onclick="clearF()">Clear filters</button></div></div>
+<div id="alerts"></div><div class="card sum" id="sum"></div>
+<div class="card"><h2>Monthly Totals</h2><table id="months"></table></div>
+<div class="card"><h2>Transactions</h2><table id="tbl"></table></div></main><script>
+const $=id=>document.getElementById(id);
+let tx=JSON.parse(localStorage.getItem('tx')||'[]'),budget=+localStorage.getItem('budget')||0;
+$('date').value=new Date().toISOString().slice(0,10);$('budget').value=budget||'';
+const save=()=>localStorage.setItem('tx',JSON.stringify(tx));
+function saveBudget(){budget=+$('budget').value||0;localStorage.setItem('budget',budget);draw()}
+function add(){const d=$('desc').value.trim(),a=parseFloat($('amt').value),dt=$('date').value;
+  if(!d||!(a>0)||!dt){$('err').textContent='Enter description, positive amount and date.';return}
+  $('err').textContent='';tx.push({id:Date.now(),type:$('type').value,desc:d,amt:a,cat:$('catg').value,date:dt});save();$('desc').value='';$('amt').value='';draw()}
+function del(id){tx=tx.filter(t=>t.id!==id);save();draw()}
+function clearF(){$('fm').value=$('ff').value=$('ft').value='';draw()}
+const fmt=n=>'Rs.'+n.toLocaleString('en-IN',{maximumFractionDigits:2});
+function draw(){
+  const m=$('fm').value,f=$('ff').value,t=$('ft').value;
+  const list=tx.filter(x=>(!m||x.date.startsWith(m))&&(!f||x.date>=f)&&(!t||x.date<=t)).sort((a,b)=>b.date.localeCompare(a.date));
+  const inc=list.filter(x=>x.type==='income').reduce((s,x)=>s+x.amt,0),exp=list.filter(x=>x.type==='expense').reduce((s,x)=>s+x.amt,0);
+  $('sum').innerHTML=`<div>Income<b class="inc">${fmt(inc)}</b></div><div>Expenses<b class="exp">${fmt(exp)}</b></div><div>Balance<b>${fmt(inc-exp)}</b></div>`;
+  $('tbl').innerHTML='<tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th><th></th></tr>'+list.map(x=>
+   `<tr><td>${x.date}</td><td>${x.desc.replace(/</g,'&lt;')}</td><td>${x.cat}</td><td class="${x.type==='income'?'inc':'exp'}">${x.type==='income'?'+':'-'}${fmt(x.amt)}</td><td><button class="danger" onclick="del(${x.id})">Delete</button></td></tr>`).join('');
+  const by={};tx.forEach(x=>{const k=x.date.slice(0,7);by[k]??={i:0,e:0};x.type==='income'?by[k].i+=x.amt:by[k].e+=x.amt});
+  $('months').innerHTML='<tr><th>Month</th><th>Income</th><th>Expense</th><th>Savings</th></tr>'+Object.keys(by).sort().reverse().map(k=>`<tr><td>${k}</td><td>${fmt(by[k].i)}</td><td>${fmt(by[k].e)}</td><td>${fmt(by[k].i-by[k].e)}</td></tr>`).join('');
+  const cur=m||new Date().toISOString().slice(0,7),spent=by[cur]?by[cur].e:0;let a='';
+  if(budget){const p=spent/budget*100;
+    if(p>=100)a=`<div class="alert">Budget exceeded for ${cur}: spent ${fmt(spent)} of ${fmt(budget)} (${p.toFixed(0)}%).</div>`;
+    else if(p>=80)a=`<div class="alert warn">Warning: ${p.toFixed(0)}% of the ${cur} budget used (${fmt(spent)} of ${fmt(budget)}).</div>`}
+  $('alerts').innerHTML=a;
+}
+draw();
+</script></body></html>

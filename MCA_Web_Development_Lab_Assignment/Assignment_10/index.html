@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Q10 Offline Notes</title><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="../common.css">
+<style>.note{border-left:5px solid #2563eb}.note p{white-space:pre-wrap;margin:6px 0}</style></head><body>
+<header><h1>Offline Notes</h1><small id="net"></small></header><main>
+<div class="card"><h2 id="ft">New Note</h2><div class="row"><input id="title" placeholder="Title"><select id="cat"><option>Personal</option><option>Study</option><option>Work</option><option>Ideas</option></select></div>
+<textarea id="body" rows="4" style="width:100%" placeholder="Write your note..."></textarea><div class="err" id="err"></div>
+<div class="row" style="margin-top:8px"><button onclick="save()" id="sb">Save Note</button><button class="sec" onclick="reset()">Cancel</button></div></div>
+<div class="card row"><input id="s" placeholder="Search notes..." oninput="draw()"><select id="fc" onchange="draw()"><option value="">All categories</option><option>Personal</option><option>Study</option><option>Work</option><option>Ideas</option></select></div>
+<div id="list"></div></main><script>
+const $=id=>document.getElementById(id),esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let notes=JSON.parse(localStorage.getItem('notes')||'[]'),editId=null;
+const persist=()=>localStorage.setItem('notes',JSON.stringify(notes));
+function save(){const t=$('title').value.trim(),b=$('body').value.trim();if(!t||!b){$('err').textContent='Title and content are required.';return}$('err').textContent='';
+  if(editId){Object.assign(notes.find(n=>n.id===editId),{title:t,body:b,cat:$('cat').value,updated:Date.now()})}
+  else notes.unshift({id:Date.now(),title:t,body:b,cat:$('cat').value,updated:Date.now()});
+  persist();reset();draw()}
+function reset(){editId=null;$('title').value=$('body').value='';$('sb').textContent='Save Note';$('ft').textContent='New Note'}
+function edit(id){const n=notes.find(x=>x.id===id);editId=id;$('title').value=n.title;$('body').value=n.body;$('cat').value=n.cat;$('sb').textContent='Update Note';$('ft').textContent='Edit Note';scrollTo(0,0)}
+function del(id){if(confirm('Delete this note?')){notes=notes.filter(n=>n.id!==id);persist();draw()}}
+function draw(){const q=$('s').value.toLowerCase(),c=$('fc').value;
+  const l=notes.filter(n=>(n.title+n.body).toLowerCase().includes(q)&&(!c||n.cat===c));
+  $('list').innerHTML=l.map(n=>`<div class="card note"><b>${esc(n.title)}</b> <span class="badge">${n.cat}</span><p>${esc(n.body)}</p><small class="muted">${new Date(n.updated).toLocaleString()}</small><div class="row" style="margin-top:6px"><button onclick="edit(${n.id})">Edit</button><button class="danger" onclick="del(${n.id})">Delete</button></div></div>`).join('')||'<p class="muted">No notes found.</p>'}
+function net(){$('net').textContent=navigator.onLine?'Online':'Offline - notes still work'}
+addEventListener('online',net);addEventListener('offline',net);net();draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.log('SW failed (needs http://localhost or https):',e));
+</script></body></html>

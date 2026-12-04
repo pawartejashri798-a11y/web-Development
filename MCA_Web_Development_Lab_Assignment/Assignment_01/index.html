@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Q1 Student Performance Analytics</title><link rel="stylesheet" href="../common.css"></head><body>
+<header><h1>Student Performance Analytics System</h1></header><main>
+<div class="card"><h2>1. Subjects (max marks 100 each, pass mark 35 per subject)</h2>
+<div class="row"><input id="subjects" value="Maths,Physics,Chemistry,English" size="40"><button onclick="setSubjects()">Set Subjects</button></div></div>
+<div class="card"><h2>2. Add Student</h2><div class="row" id="form"></div><div class="err" id="msg"></div>
+<button onclick="addStudent()">Add Student</button> <button class="sec" onclick="loadDemo()">Load Demo Data</button></div>
+<div class="card"><h2>3. Results (sorted by performance)</h2><div id="summary" class="muted"></div><div style="overflow-x:auto"><table id="tbl"></table></div></div>
+</main><script>
+let subjects=[],students=[];
+function setSubjects(){
+  subjects=document.getElementById('subjects').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const f=document.getElementById('form');
+  f.innerHTML='<input id="sname" placeholder="Student name">'+subjects.map((s,i)=>`<input type="number" min="0" max="100" id="m${i}" placeholder="${s}" style="width:90px">`).join('');
+  students=[];render();
+}
+function grade(p){return p>=90?'A+':p>=80?'A':p>=70?'B':p>=60?'C':p>=50?'D':p>=35?'E':'F'}
+function addStudent(){
+  const name=document.getElementById('sname').value.trim();
+  const marks=subjects.map((_,i)=>document.getElementById('m'+i).value);
+  const msg=document.getElementById('msg');
+  if(!name){msg.textContent='Enter student name.';return}
+  if(marks.some(m=>m===''||+m<0||+m>100||isNaN(+m))){msg.textContent='Marks must be numbers between 0 and 100.';return}
+  msg.textContent='';
+  pushStudent(name,marks.map(Number));
+  document.getElementById('sname').value='';subjects.forEach((_,i)=>document.getElementById('m'+i).value='');
+}
+function pushStudent(name,marks){
+  const total=marks.reduce((a,b)=>a+b,0),pct=total/subjects.length;
+  students.push({name,marks,total,pct,grade:grade(pct),pass:marks.every(m=>m>=35)});
+  render();
+}
+function render(){
+  students.sort((a,b)=>b.total-a.total);
+  let rank=0,prev=null;
+  students.forEach((s,i)=>{if(s.total!==prev){rank=i+1;prev=s.total}s.rank=rank});
+  const t=document.getElementById('tbl');
+  t.innerHTML='<tr><th>Rank</th><th>Name</th>'+subjects.map(s=>`<th>${s}</th>`).join('')+'<th>Total</th><th>%</th><th>Grade</th><th>Status</th></tr>'+
+  students.map(s=>`<tr><td>${s.rank}</td><td>${s.name}</td>${s.marks.map(m=>`<td>${m}</td>`).join('')}<td>${s.total}</td><td>${s.pct.toFixed(2)}</td><td>${s.grade}</td><td class="${s.pass?'pass':'fail'}">${s.pass?'Pass':'Fail'}</td></tr>`).join('');
+  const sum=document.getElementById('summary');
+  if(!students.length){sum.textContent='No students yet.';return}
+  const avg=students.reduce((a,s)=>a+s.pct,0)/students.length;
+  sum.innerHTML=`Students: <b>${students.length}</b> | Class average: <b>${avg.toFixed(2)}%</b> | Topper: <b>${students[0].name}</b> (${students[0].pct.toFixed(2)}%) | Pass: <b>${students.filter(s=>s.pass).length}</b>`;
+}
+function loadDemo(){setSubjects();[['Asha',[88,92,79,85]],['Rohan',[45,60,38,70]],['Sneha',[95,90,93,89]],['Vikas',[30,55,40,62]],['Neha',[88,92,79,85]]].forEach(([n,m])=>pushStudent(n,m))}
+setSubjects();
+</script></body></html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Q7 REST API Data Explorer</title><link rel="stylesheet" href="../common.css">
+<style>th{cursor:pointer;user-select:none}.spin{display:inline-block;width:18px;height:18px;border:3px solid #cbd5e1;border-top-color:#2563eb;border-radius:50%;animation:s 1s linear infinite;vertical-align:middle}@keyframes s{to{transform:rotate(360deg)}}</style></head><body>
+<header><h1>REST API Data Explorer</h1><small>Source: jsonplaceholder.typicode.com/users</small></header><main><div class="card">
+<div class="row"><input id="search" placeholder="Search name, email, city, company..." size="34" oninput="page=1;draw()">
+<select id="size" onchange="page=1;draw()"><option>3</option><option selected>5</option><option>10</option></select><button onclick="load()">Refresh</button><span id="status" class="muted"></span></div>
+<div id="err" class="err"></div><div style="overflow-x:auto"><table id="tbl"></table></div>
+<div class="row" style="margin-top:10px"><button class="sec" onclick="go(-1)">Prev</button><span id="pg"></span><button class="sec" onclick="go(1)">Next</button></div></div></main><script>
+const URL_='https://jsonplaceholder.typicode.com/users';
+let data=[],sortKey='id',asc=true,page=1;const $=id=>document.getElementById(id);
+const COLS=[['id','ID'],['name','Name'],['email','Email'],['city','City'],['company','Company'],['phone','Phone']];
+async function load(){
+  $('err').textContent='';$('status').innerHTML='<span class="spin"></span> Loading...';$('tbl').innerHTML='';
+  try{const r=await fetch(URL_);if(!r.ok)throw new Error('HTTP '+r.status);
+    data=(await r.json()).map(u=>({id:u.id,name:u.name,email:u.email,city:u.address.city,company:u.company.name,phone:u.phone}));
+    $('status').textContent='Loaded '+data.length+' records at '+new Date().toLocaleTimeString();
+  }catch(e){data=[];$('status').textContent='';$('err').textContent='Failed to load data: '+e.message+'. Check your connection and press Refresh.'}
+  draw();
+}
+function sortBy(k){asc=sortKey===k?!asc:true;sortKey=k;draw()}
+function view(){const q=$('search').value.toLowerCase();
+  const f=data.filter(r=>Object.values(r).some(v=>String(v).toLowerCase().includes(q)));
+  return f.sort((a,b)=>{const x=a[sortKey],y=b[sortKey];return(typeof x==='number'?x-y:String(x).localeCompare(y))*(asc?1:-1)})}
+function draw(){const f=view(),size=+$('size').value,pages=Math.max(1,Math.ceil(f.length/size));page=Math.min(page,pages);
+  const rows=f.slice((page-1)*size,page*size);
+  $('tbl').innerHTML='<tr>'+COLS.map(([k,l])=>`<th onclick="sortBy('${k}')">${l}${sortKey===k?(asc?' ▲':' ▼'):''}</th>`).join('')+'</tr>'+
+   (rows.map(r=>'<tr>'+COLS.map(([k])=>`<td>${r[k]}</td>`).join('')+'</tr>').join('')||`<tr><td colspan="6" class="muted">No records.</td></tr>`);
+  $('pg').textContent=`Page ${page} of ${pages} (${f.length} records)`}
+function go(d){page=Math.max(1,page+d);draw()}
+load();
+</script></body></html>

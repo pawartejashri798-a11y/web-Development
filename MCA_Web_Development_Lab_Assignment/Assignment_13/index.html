@@ -1,0 +1,34 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Q13 Sales Dashboard</title><link rel="stylesheet" href="../common.css">
+<style>.k{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}@media(max-width:700px){.k{grid-template-columns:repeat(2,1fr)}}.k div{background:#eef2ff;padding:12px;border-radius:8px;text-align:center}.k b{display:block;font-size:20px}
+.c2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:800px){.c2{grid-template-columns:1fr}}canvas{width:100%;height:260px}</style></head><body>
+<header><h1>Interactive Sales Dashboard</h1></header><main>
+<div class="card row">Category: <select id="fc" onchange="draw()"></select> Region: <select id="fr" onchange="draw()"></select> Month: <select id="fm" onchange="draw()"></select><button class="sec" onclick="reset()">Reset</button></div>
+<div class="card k" id="kpi"></div>
+<div class="c2"><div class="card"><h2>Monthly Revenue</h2><canvas id="c1" width="520" height="260"></canvas></div><div class="card"><h2>Revenue by Category</h2><canvas id="c2" width="520" height="260"></canvas></div></div>
+<div class="card"><h2>Revenue by Region</h2><canvas id="c3" width="1040" height="220"></canvas></div></main><script>
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],CATS=['Electronics','Clothing','Grocery','Books'],REGS=['North','South','East','West'];
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const data=[];MONTHS.forEach((m,mi)=>CATS.forEach((c,ci)=>REGS.forEach(r=>data.push({month:m,cat:c,region:r,units:Math.round(20+rnd()*80+mi*3),price:[1200,600,150,300][ci]}))));
+data.forEach(d=>d.rev=d.units*d.price);
+const $=id=>document.getElementById(id),opt=(a,l)=>`<option value="">${l}</option>`+a.map(x=>`<option>${x}</option>`).join('');
+$('fc').innerHTML=opt(CATS,'All categories');$('fr').innerHTML=opt(REGS,'All regions');$('fm').innerHTML=opt(MONTHS,'All months');
+const reset=()=>{$('fc').value=$('fr').value=$('fm').value='';draw()},fmt=n=>'Rs.'+Math.round(n).toLocaleString('en-IN');
+const COL=['#2563eb','#16a34a','#f59e0b','#dc2626','#7c3aed','#0891b2'];
+function group(rows,key,order){const o={};order.forEach(k=>o[k]=0);rows.forEach(r=>o[r[key]]+=r.rev);return order.map(k=>[k,o[k]])}
+function bars(id,items,line){const c=$(id),x=c.getContext('2d'),W=c.width,H=c.height,P=34,max=Math.max(...items.map(i=>i[1]),1);
+  x.clearRect(0,0,W,H);x.font='12px sans-serif';x.fillStyle='#475569';x.strokeStyle='#cbd5e1';
+  x.beginPath();x.moveTo(P,10);x.lineTo(P,H-P);x.lineTo(W-10,H-P);x.stroke();
+  const step=(W-P-10)/items.length;
+  if(line){x.beginPath();x.strokeStyle='#2563eb';x.lineWidth=2;items.forEach(([l,v],i)=>{const px=P+step*i+step/2,py=H-P-(v/max)*(H-P-20);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();x.lineWidth=1}
+  items.forEach(([l,v],i)=>{const px=P+step*i+step/2,bh=(v/max)*(H-P-20);
+    if(!line){x.fillStyle=COL[i%COL.length];x.fillRect(px-step*0.3,H-P-bh,step*0.6,bh)}else{x.fillStyle='#2563eb';x.beginPath();x.arc(px,H-P-bh,3,0,7);x.fill()}
+    x.fillStyle='#475569';x.textAlign='center';x.fillText(l,px,H-P+14);if(!line||items.length<8)x.fillText((v/1000).toFixed(0)+'k',px,H-P-bh-6)})}
+function draw(){const c=$('fc').value,r=$('fr').value,m=$('fm').value;
+  const rows=data.filter(d=>(!c||d.cat===c)&&(!r||d.region===r)&&(!m||d.month===m));
+  const rev=rows.reduce((s,d)=>s+d.rev,0),units=rows.reduce((s,d)=>s+d.units,0);
+  const best=group(rows,'cat',CATS).sort((a,b)=>b[1]-a[1])[0];
+  $('kpi').innerHTML=`<div>Total Revenue<b>${fmt(rev)}</b></div><div>Units Sold<b>${units.toLocaleString()}</b></div><div>Avg Order Value<b>${rows.length?fmt(rev/rows.length):'-'}</b></div><div>Top Category<b>${best&&best[1]?best[0]:'-'}</b></div>`;
+  bars('c1',group(rows,'month',MONTHS),true);bars('c2',group(rows,'cat',CATS));bars('c3',group(rows,'region',REGS))}
+draw();
+</script></body></html>

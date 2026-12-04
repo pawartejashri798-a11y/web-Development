@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Q8 Debounced Search</title><link rel="stylesheet" href="../common.css"></head><body>
+<header><h1>Debounced Search & Performance Analysis</h1></header><main>
+<div class="card"><h2>Dataset: <span id="count"></span> records</h2><div class="row"><input id="q" placeholder="Type to search (name, city, email)..." size="40"><span class="muted">Search runs on every keystroke (basic) and after 300ms pause (debounced) in parallel for comparison.</span></div></div>
+<div class="card"><h2>Live Results (debounced)</h2><div id="res"></div></div>
+<div class="card"><h2>Performance Report</h2><table><tr><th>Approach</th><th>Search executions</th><th>Total time (ms)</th><th>Avg per run (ms)</th></tr>
+<tr><td>Basic (every keystroke)</td><td id="bn">0</td><td id="bt">0</td><td id="ba">0</td></tr>
+<tr><td>Debounced (300 ms)</td><td id="dn">0</td><td id="dt">0</td><td id="da">0</td></tr></table>
+<p id="verdict" class="muted"></p><div class="row"><button onclick="autoTest()">Run automated test (simulate typing "ananya mumbai")</button><button class="sec" onclick="resetStats()">Reset</button></div></div>
+</main><script>
+const first=['Aarav','Ananya','Vivaan','Diya','Rohan','Sneha','Karan','Priya','Aditya','Neha','Rahul','Isha','Vikram','Pooja','Sahil'];
+const last=['Sharma','Patil','Kaware','Deshmukh','Iyer','Reddy','Khan','Joshi','Mehta','Nair'];
+const cities=['Pune','Mumbai','Karad','Delhi','Chennai','Kolkata','Nagpur','Hyderabad','Jaipur','Surat'];
+const N=20000,data=Array.from({length:N},(_,i)=>{const n=first[i%15]+' '+last[(i*7)%10]+' '+i;return{id:i,name:n,city:cities[(i*3)%10],email:n.toLowerCase().replace(/ /g,'.')+'@example.com'}});
+const $=id=>document.getElementById(id);$('count').textContent=N.toLocaleString();
+const stat={b:{n:0,t:0},d:{n:0,t:0}};
+function search(q){q=q.toLowerCase().trim();if(!q)return[];
+  const terms=q.split(/\s+/);return data.filter(r=>{const s=(r.name+' '+r.city+' '+r.email).toLowerCase();return terms.every(t=>s.includes(t))})}
+function timed(k,q){const t0=performance.now();const r=search(q);const dt=performance.now()-t0;stat[k].n++;stat[k].t+=dt;report();return r}
+function report(){for(const k of['b','d']){$(k+'n').textContent=stat[k].n;$(k+'t').textContent=stat[k].t.toFixed(2);$(k+'a').textContent=stat[k].n?(stat[k].t/stat[k].n).toFixed(2):0}
+  if(stat.b.n&&stat.d.n){const saved=(1-stat.d.t/stat.b.t)*100;
+    $('verdict').textContent=`Observed: debounced search executed ${stat.d.n} time(s) vs ${stat.b.n} for basic search, saving about ${saved.toFixed(0)}% of total search time.`}}
+function show(r,q){$('res').innerHTML=q?`<p class="muted">${r.length} matches (showing first 10)</p>`+r.slice(0,10).map(x=>`<div>${x.name} - ${x.city} - ${x.email}</div>`).join(''):'<p class="muted">Start typing...</p>'}
+function debounce(fn,ms){let id;return(...a)=>{clearTimeout(id);id=setTimeout(()=>fn(...a),ms)}}
+const debounced=debounce(q=>show(timed('d',q),q),300);
+function onType(q){timed('b',q);debounced(q)}
+$('q').addEventListener('input',e=>onType(e.target.value));
+function resetStats(){stat.b={n:0,t:0};stat.d={n:0,t:0};report();$('verdict').textContent=''}
+function autoTest(){resetStats();const text='ananya mumbai';let i=0;
+  const id=setInterval(()=>{i++;$('q').value=text.slice(0,i);onType($('q').value);if(i>=text.length)clearInterval(id)},80)}
+show([],'');
+</script></body></html>

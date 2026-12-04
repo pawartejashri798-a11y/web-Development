@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Q11 Undo/Redo Editor</title><link rel="stylesheet" href="../common.css">
+<style>textarea{width:100%;height:260px;font-family:Consolas,monospace}.log{max-height:260px;overflow:auto;font-size:13px}.log div{padding:4px 6px;border-bottom:1px solid #eee}.log .cur{background:#dbeafe;font-weight:600}.log .fut{color:#94a3b8}
+.g{display:grid;grid-template-columns:2fr 1fr;gap:16px}@media(max-width:800px){.g{grid-template-columns:1fr}}</style></head><body>
+<header><h1>Undo / Redo Text Editor</h1><small>Ctrl+Z = Undo | Ctrl+Y or Ctrl+Shift+Z = Redo</small></header><main><div class="g">
+<div class="card"><div class="row"><button id="u" onclick="undo()">Undo</button><button id="r" onclick="redo()">Redo</button><button class="sec" onclick="clearAll()">Clear</button><span class="muted" id="info"></span></div>
+<textarea id="ed" placeholder="Start typing..."></textarea></div>
+<div class="card"><h2>History</h2><div class="log" id="log"></div></div></div>
+<p class="muted">Implementation: two stacks. Every committed edit pushes a snapshot onto the undo stack and clears the redo stack. Undo moves the top snapshot to the redo stack; Redo moves it back.</p></main><script>
+const ed=document.getElementById('ed');
+class History{
+  constructor(initial){this.undoStack=[{text:initial,label:'Initial state',time:new Date()}];this.redoStack=[]}
+  get current(){return this.undoStack[this.undoStack.length-1]}
+  push(text,label){if(text===this.current.text)return;this.undoStack.push({text,label,time:new Date()});this.redoStack=[]}
+  undo(){if(this.undoStack.length>1){this.redoStack.push(this.undoStack.pop());return this.current.text}return null}
+  redo(){if(this.redoStack.length){const s=this.redoStack.pop();this.undoStack.push(s);return s.text}return null}
+}
+const h=new History('');let timer;
+ed.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>{h.push(ed.value,'Edited text ('+ed.value.length+' chars)');ui()},500)});
+ed.addEventListener('blur',()=>{clearTimeout(timer);h.push(ed.value,'Edited text ('+ed.value.length+' chars)');ui()});
+function flush(){clearTimeout(timer);h.push(ed.value,'Edited text ('+ed.value.length+' chars)')}
+function undo(){flush();const t=h.undo();if(t!==null)ed.value=t;ui()}
+function redo(){const t=h.redo();if(t!==null)ed.value=t;ui()}
+function clearAll(){flush();ed.value='';h.push('','Cleared editor');ui()}
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
+  if(k==='z'&&!e.shiftKey){e.preventDefault();undo()}else if(k==='y'||(k==='z'&&e.shiftKey)){e.preventDefault();redo()}});
+function ui(){u.disabled=h.undoStack.length<2;r.disabled=!h.redoStack.length;
+  info.textContent=`Undo: ${h.undoStack.length-1} | Redo: ${h.redoStack.length}`;
+  const all=[...h.undoStack.map((s,i)=>({...s,c:i===h.undoStack.length-1})),...[...h.redoStack].reverse().map(s=>({...s,f:true}))];
+  log.innerHTML=all.map(s=>`<div class="${s.c?'cur':''} ${s.f?'fut':''}">${s.time.toLocaleTimeString()} - ${s.label}${s.c?' (current)':''}</div>`).join('')}
+ui();
+</script></body></html>

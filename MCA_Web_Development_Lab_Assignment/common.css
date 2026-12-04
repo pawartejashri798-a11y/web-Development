@@ -1,0 +1,13 @@
+*{box-sizing:border-box}body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:0;background:#f4f6fb;color:#1f2937}
+header{background:#1e3a8a;color:#fff;padding:14px 24px}header h1{margin:0;font-size:20px}header small{opacity:.8}
+main{max-width:1050px;margin:20px auto;padding:0 16px}
+.card{background:#fff;border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+h2{margin:0 0 10px;font-size:17px}
+input,select,textarea,button{font:inherit;padding:7px 10px;border:1px solid #cbd5e1;border-radius:6px}
+button{background:#2563eb;color:#fff;border:0;cursor:pointer}button:hover{background:#1d4ed8}
+button.sec{background:#64748b}button.danger{background:#dc2626}button:disabled{opacity:.5;cursor:not-allowed}
+table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;border-bottom:1px solid #e5e7eb;text-align:left;font-size:14px}
+th{background:#eef2ff}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.err{color:#dc2626;font-size:12px;min-height:14px}.ok{color:#16a34a}.muted{color:#64748b;font-size:13px}
+.badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:12px;background:#e0e7ff}
+.pass{color:#16a34a;font-weight:600}.fail{color:#dc2626;font-weight:600}

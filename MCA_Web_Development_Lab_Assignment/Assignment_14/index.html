@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Q14 Real-Time Chat</title><link rel="stylesheet" href="../common.css">
+<style>.app{display:grid;grid-template-columns:200px 1fr;gap:14px;height:70vh}.side,.main{background:#fff;border-radius:10px;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.main{display:flex;flex-direction:column}.msgs{flex:1;overflow:auto}.m{max-width:70%;margin:6px 0;padding:8px 10px;border-radius:10px;background:#e2e8f0}.m.me{margin-left:auto;background:#bfdbfe}.m small{display:block;color:#64748b;font-size:11px}
+.room{padding:8px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between}.room.act{background:#dbeafe}.ub{background:#dc2626;color:#fff;border-radius:10px;padding:0 7px;font-size:12px}
+#typing{height:18px;font-size:12px;color:#64748b;font-style:italic}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#16a34a;margin-right:5px}</style></head><body>
+<header><h1>Real-Time Chat Interface</h1><small>Open this page in 2+ browser tabs, choose different names, and chat live.</small></header><main>
+<div class="card" id="login"><h2>Join</h2><div class="row"><input id="name" placeholder="Your name"><button onclick="join()">Join Chat</button></div></div>
+<div class="app" id="app" style="display:none"><div class="side"><h2>Rooms</h2><div id="rooms"></div><h2 style="margin-top:14px">Online</h2><div id="online" class="muted"></div></div>
+<div class="main"><h2 id="rt"></h2><div class="msgs" id="msgs"></div><div id="typing"></div>
+<div class="row"><input id="txt" style="flex:1" placeholder="Type a message..." oninput="typing()" onkeydown="if(event.key==='Enter')send()"><button onclick="send()">Send</button></div></div></div></main><script>
+/* Transport: BroadcastChannel (same-browser tabs, no server needed). To use a real server, replace post()/onmessage
+   with a WebSocket: ws=new WebSocket('ws://localhost:8080'); ws.send(JSON.stringify(msg)); ws.onmessage=e=>handle(JSON.parse(e.data)); */
+const $=id=>document.getElementById(id),ch=new BroadcastChannel('chat-demo'),ROOMS=['General','Study','Random'];
+let me='',cur='General',unread={},hist=JSON.parse(localStorage.getItem('chatHist')||'{}'),users={},tTimer,typers={};
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])),post=m=>ch.postMessage({...m,from:me});
+function join(){const n=$('name').value.trim();if(!n)return;me=n;$('login').style.display='none';$('app').style.display='grid';post({t:'hello'});users[me]=Date.now();drawRooms();open_(cur)}
+ch.onmessage=({data:m})=>{
+  if(!me||m.from===me&&m.t!=='msg')return;
+  if(m.t==='hello'){users[m.from]=Date.now();post({t:'here'});drawOnline()}
+  else if(m.t==='here'){users[m.from]=Date.now();drawOnline()}
+  else if(m.t==='bye'){delete users[m.from];drawOnline()}
+  else if(m.t==='typing'){if(m.room===cur){typers[m.from]=Date.now();showTyping()}}
+  else if(m.t==='msg'&&m.from!==me){(hist[m.room]??=[]).push(m);localStorage.setItem('chatHist',JSON.stringify(hist));
+    delete typers[m.from];if(m.room===cur)drawMsgs();else{unread[m.room]=(unread[m.room]||0)+1;drawRooms()}showTyping()}
+};
+addEventListener('beforeunload',()=>me&&post({t:'bye'}));
+function send(){const t=$('txt').value.trim();if(!t)return;const m={t:'msg',room:cur,text:t,time:Date.now(),from:me};
+  (hist[cur]??=[]).push(m);localStorage.setItem('chatHist',JSON.stringify(hist));ch.postMessage(m);$('txt').value='';drawMsgs()}
+function typing(){if(!tTimer)post({t:'typing',room:cur});clearTimeout(tTimer);tTimer=setTimeout(()=>tTimer=null,1500)}
+function showTyping(){const now=Date.now(),who=Object.keys(typers).filter(u=>now-typers[u]<2500);
+  $('typing').textContent=who.length?who.join(', ')+(who.length>1?' are':' is')+' typing...':''}
+setInterval(showTyping,1000);
+function open_(r){cur=r;unread[r]=0;drawRooms();$('rt').textContent='# '+r;typers={};showTyping();drawMsgs()}
+function drawRooms(){$('rooms').innerHTML=ROOMS.map(r=>`<div class="room ${r===cur?'act':''}" onclick="open_('${r}')"><span># ${r}</span>${unread[r]?`<span class="ub">${unread[r]}</span>`:''}</div>`).join('');drawOnline()}
+function drawOnline(){$('online').innerHTML=Object.keys(users).map(u=>`<div><span class="dot"></span>${esc(u)}${u===me?' (you)':''}</div>`).join('')}
+function drawMsgs(){const l=hist[cur]||[];$('msgs').innerHTML=l.map(m=>`<div class="m ${m.from===me?'me':''}"><b>${esc(m.from)}</b> ${esc(m.text)}<small>${new Date(m.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</small></div>`).join('')||'<p class="muted">No messages yet.</p>';$('msgs').scrollTop=1e9}
+</script></body></html>

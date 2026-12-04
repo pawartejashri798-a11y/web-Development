@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Q2 Matrix Operations</title><link rel="stylesheet" href="../common.css">
+<style>.mat input{width:56px;margin:2px;text-align:center}.res td{text-align:center;border:1px solid #cbd5e1}</style></head><body>
+<header><h1>Dynamic Matrix Operations</h1></header><main>
+<div class="card"><div class="row">
+A: <input id="ar" type="number" min="1" max="6" value="2" style="width:60px"> x <input id="ac" type="number" min="1" max="6" value="2" style="width:60px">
+B: <input id="br" type="number" min="1" max="6" value="2" style="width:60px"> x <input id="bc" type="number" min="1" max="6" value="2" style="width:60px">
+<button onclick="build()">Create Matrices</button></div></div>
+<div class="card row"><div><h2>Matrix A</h2><div id="A" class="mat"></div></div><div style="width:40px"></div><div><h2>Matrix B</h2><div id="B" class="mat"></div></div></div>
+<div class="card"><div class="row">
+<button onclick="run('add')">A + B</button><button onclick="run('sub')">A - B</button><button onclick="run('mul')">A x B</button>
+<button class="sec" onclick="run('tA')">Transpose A</button><button class="sec" onclick="run('tB')">Transpose B</button></div>
+<div class="err" id="err"></div><h2 id="title"></h2><table class="res" id="out" style="width:auto"></table></div>
+</main><script>
+const $=id=>document.getElementById(id);
+function grid(id,r,c){$(id).innerHTML=Array.from({length:r},(_,i)=>'<div>'+Array.from({length:c},(_,j)=>`<input type="number" data-r="${i}" data-c="${j}" value="${Math.floor(Math.random()*9)+1}">`).join('')+'</div>').join('')}
+function read(id){const rows=[];document.querySelectorAll(`#${id} input`).forEach(i=>{(rows[+i.dataset.r]??=[])[+i.dataset.c]=parseFloat(i.value)||0});return rows}
+function build(){
+  const v=id=>Math.min(6,Math.max(1,parseInt($(id).value)||1));
+  grid('A',v('ar'),v('ac'));grid('B',v('br'),v('bc'));
+}
+const sameDim=(a,b)=>a.length===b.length&&a[0].length===b[0].length;
+const ops={
+  add:(a,b)=>{if(!sameDim(a,b))throw 'Addition needs both matrices to have the same dimensions.';return a.map((r,i)=>r.map((x,j)=>x+b[i][j]))},
+  sub:(a,b)=>{if(!sameDim(a,b))throw 'Subtraction needs both matrices to have the same dimensions.';return a.map((r,i)=>r.map((x,j)=>x-b[i][j]))},
+  mul:(a,b)=>{if(a[0].length!==b.length)throw `Multiplication needs columns of A (${a[0].length}) = rows of B (${b.length}).`;
+    return a.map(r=>b[0].map((_,j)=>r.reduce((s,x,k)=>s+x*b[k][j],0)))},
+  tA:a=>a[0].map((_,j)=>a.map(r=>r[j])),
+  tB:(a,b)=>b[0].map((_,j)=>b.map(r=>r[j]))
+};
+const names={add:'A + B',sub:'A - B',mul:'A x B',tA:'Transpose of A',tB:'Transpose of B'};
+function run(op){
+  $('err').textContent='';
+  try{const m=ops[op](read('A'),read('B'));$('title').textContent=names[op];
+    $('out').innerHTML=m.map(r=>'<tr>'+r.map(x=>`<td>${+x.toFixed(4)}</td>`).join('')+'</tr>').join('')}
+  catch(e){$('err').textContent=e;$('out').innerHTML='';$('title').textContent=''}
+}
+build();
+</script></body></html>

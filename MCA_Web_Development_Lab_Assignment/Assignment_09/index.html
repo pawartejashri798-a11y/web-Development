@@ -1,0 +1,34 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Q9 Task Board</title><link rel="stylesheet" href="../common.css">
+<style>.board{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}@media(max-width:800px){.board{grid-template-columns:1fr}}
+.col{background:#e2e8f0;border-radius:10px;padding:10px;min-height:260px}.col.over{background:#bfdbfe}.col h3{margin:0 0 8px}
+.task{background:#fff;border-radius:8px;padding:10px;margin-bottom:8px;cursor:grab;box-shadow:0 1px 3px rgba(0,0,0,.12);border-left:5px solid #94a3b8}
+.task.High{border-color:#dc2626}.task.Medium{border-color:#f59e0b}.task.Low{border-color:#16a34a}.task.late{background:#fef2f2}
+.task small{color:#64748b}.task button{padding:2px 8px;font-size:12px;margin-right:4px}</style></head><body>
+<header><h1>Task Management Board</h1></header><main>
+<div class="card"><h2 id="ftitle">Add Task</h2><div class="row">
+<input id="title" placeholder="Title"><input id="desc" placeholder="Description" size="30">
+<select id="pri"><option>High</option><option selected>Medium</option><option>Low</option></select><input id="due" type="date">
+<button onclick="saveTask()" id="sbtn">Add</button><button class="sec" onclick="resetForm()">Cancel</button></div><div class="err" id="err"></div></div>
+<div class="card row"><input id="s" placeholder="Search tasks..." oninput="draw()"><select id="fp" onchange="draw()"><option value="">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select>
+<label><input type="checkbox" id="fo" onchange="draw()"> Overdue only</label></div>
+<div class="board" id="board"></div></main><script>
+const STAT=['Pending','In Progress','Completed'],$=id=>document.getElementById(id);
+let tasks=JSON.parse(localStorage.getItem('tasks')||'null')||[{id:1,title:'Finish JS assignment',desc:'Q9 task board',pri:'High',due:'2026-12-20',status:'Pending'}],editId=null,dragId=null;
+const save=()=>localStorage.setItem('tasks',JSON.stringify(tasks)),esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function saveTask(){const title=$('title').value.trim();if(!title){$('err').textContent='Title is required.';return}$('err').textContent='';
+  const o={title,desc:$('desc').value.trim(),pri:$('pri').value,due:$('due').value};
+  if(editId){Object.assign(tasks.find(t=>t.id===editId),o)}else tasks.push({id:Date.now(),status:'Pending',...o});
+  save();resetForm();draw()}
+function resetForm(){editId=null;['title','desc','due'].forEach(i=>$(i).value='');$('pri').value='Medium';$('sbtn').textContent='Add';$('ftitle').textContent='Add Task'}
+function edit(id){const t=tasks.find(x=>x.id===id);editId=id;$('title').value=t.title;$('desc').value=t.desc;$('pri').value=t.pri;$('due').value=t.due;$('sbtn').textContent='Update';$('ftitle').textContent='Edit Task';scrollTo(0,0)}
+function del(id){if(confirm('Delete task?')){tasks=tasks.filter(t=>t.id!==id);save();draw()}}
+function draw(){const q=$('s').value.toLowerCase(),fp=$('fp').value,fo=$('fo').checked,today=new Date().toISOString().slice(0,10);
+  $('board').innerHTML=STAT.map(s=>{
+    const list=tasks.filter(t=>t.status===s&&(t.title+t.desc).toLowerCase().includes(q)&&(!fp||t.pri===fp)&&(!fo||(t.due&&t.due<today&&s!=='Completed')));
+    return `<div class="col" data-s="${s}" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="drop(event,'${s}')"><h3>${s} (${list.length})</h3>`+
+    list.map(t=>`<div class="task ${t.pri} ${t.due&&t.due<today&&s!=='Completed'?'late':''}" draggable="true" ondragstart="dragId=${t.id}"><b>${esc(t.title)}</b><br><small>${esc(t.desc)}</small><br><small>${t.pri} priority${t.due?' | Due '+t.due:''}</small><br>
+    <button onclick="edit(${t.id})">Edit</button><button class="danger" onclick="del(${t.id})">Delete</button></div>`).join('')+'</div>'}).join('')}
+function drop(e,s){e.preventDefault();const t=tasks.find(x=>x.id===dragId);if(t){t.status=s;save()}draw()}
+draw();
+</script></body></html>

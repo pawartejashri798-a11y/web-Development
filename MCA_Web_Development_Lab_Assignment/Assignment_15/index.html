@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Q15 University Student Portal</title><link rel="stylesheet" href="../common.css">
+<style>.layout{display:grid;grid-template-columns:200px 1fr;gap:16px}@media(max-width:700px){.layout{grid-template-columns:1fr}}
+nav button{display:block;width:100%;text-align:left;margin-bottom:6px;background:#e2e8f0;color:#111}nav button.act{background:#2563eb;color:#fff}
+.f{margin-bottom:10px}.f label{display:block;font-size:13px}.f input,.f select,.f textarea{width:100%}.n{padding:8px;border-left:4px solid #2563eb;background:#f8fafc;margin-bottom:6px}.n.unread{background:#eff6ff;font-weight:600}</style></head><body>
+<header><h1>University Student Portal</h1><small id="who"></small></header><main><div class="layout"><nav class="card" id="nav"></nav><section id="view"></section></div></main><script>
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const load=(k,d)=>JSON.parse(localStorage.getItem(k)||'null')||d,store=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let profile=load('profile',{name:'Sahil Kaware',roll:'MCA2025-014',course:'MCA',year:'1st Year',email:'student@example.com',phone:'9876543210'});
+let notes=load('notes',[{id:1,t:'Mid-semester exams start 15 Dec',read:false},{id:2,t:'Fee due date: 31 Dec',read:false},{id:3,t:'JavaScript lab submission on Friday',read:true}]);
+let requests=load('requests',[]);
+const exams=[{sub:'JavaScript',date:'2026-12-15',time:'10:00',room:'A-101'},{sub:'Java',date:'2026-12-17',time:'10:00',room:'A-102'},{sub:'DBMS',date:'2026-12-19',time:'14:00',room:'B-201'}];
+const results=[{sub:'Mathematics',m:78,max:100},{sub:'Python',m:88,max:100},{sub:'Networks',m:64,max:100},{sub:'Web Tech',m:91,max:100}];
+const fees=[{item:'Tuition (Sem 1)',amt:45000,paid:45000},{item:'Library & Lab',amt:5000,paid:2000},{item:'Exam Fee',amt:2500,paid:0}];
+const TABS=['Dashboard','Profile','Examinations','Results','Fees','Notifications','Requests'];let tab=localStorage.getItem('tab')||'Dashboard';
+function nav(){const un=notes.filter(n=>!n.read).length;$('who').textContent=profile.name+' | '+profile.roll;
+  $('nav').innerHTML=TABS.map(t=>`<button class="${t===tab?'act':''}" onclick="go('${t}')">${t}${t==='Notifications'&&un?` (${un})`:''}</button>`).join('');render()}
+function go(t){tab=t;localStorage.setItem('tab',t);nav()}
+const inr=n=>'Rs.'+n.toLocaleString('en-IN');
+function render(){let h='<div class="card"><h2>'+tab+'</h2>';
+  if(tab==='Dashboard'){const due=fees.reduce((s,f)=>s+f.amt-f.paid,0),pct=results.reduce((s,r)=>s+r.m,0)/results.length;
+    h+=`<p>Welcome, <b>${esc(profile.name)}</b>.</p><p>Next exam: <b>${exams[0].sub}</b> on ${exams[0].date}</p><p>Average result: <b>${pct.toFixed(1)}%</b></p><p>Fees due: <b>${inr(due)}</b></p><p>Unread notifications: <b>${notes.filter(n=>!n.read).length}</b></p>`}
+  if(tab==='Profile')h+=`<form id="pf" novalidate>${[['name','Full Name'],['email','Email'],['phone','Mobile'],['course','Course'],['year','Year']].map(([k,l])=>`<div class="f"><label>${l}</label><input name="${k}" value="${esc(profile[k])}"><div class="err"></div></div>`).join('')}<button type="submit">Save Profile</button> <span id="ps" class="ok"></span></form><p class="muted">Roll no: ${profile.roll}</p>`;
+  if(tab==='Examinations')h+='<table><tr><th>Subject</th><th>Date</th><th>Time</th><th>Room</th></tr>'+exams.map(e=>`<tr><td>${e.sub}</td><td>${e.date}</td><td>${e.time}</td><td>${e.room}</td></tr>`).join('')+'</table>';
+  if(tab==='Results'){const g=p=>p>=85?'A':p>=70?'B':p>=55?'C':p>=40?'D':'F';
+    h+='<table><tr><th>Subject</th><th>Marks</th><th>Grade</th></tr>'+results.map(r=>`<tr><td>${r.sub}</td><td>${r.m}/${r.max}</td><td>${g(r.m/r.max*100)}</td></tr>`).join('')+`</table><p>Total: <b>${results.reduce((s,r)=>s+r.m,0)}/${results.length*100}</b></p>`}
+  if(tab==='Fees')h+='<table><tr><th>Item</th><th>Amount</th><th>Paid</th><th>Due</th></tr>'+fees.map(f=>`<tr><td>${f.item}</td><td>${inr(f.amt)}</td><td>${inr(f.paid)}</td><td class="${f.amt>f.paid?'fail':'pass'}">${inr(f.amt-f.paid)}</td></tr>`).join('')+'</table>';
+  if(tab==='Notifications')h+=notes.map(n=>`<div class="n ${n.read?'':'unread'}">${esc(n.t)} ${n.read?'':`<button onclick="mark(${n.id})" style="padding:2px 8px;font-size:12px">Mark read</button>`}</div>`).join('');
+  if(tab==='Requests'){h+=`<form id="rf" novalidate><div class="f"><label>Request type</label><select name="type"><option value="">-- Select --</option><option>Bonafide Certificate</option><option>Leave Application</option><option>Re-evaluation</option></select><div class="err"></div></div>
+   <div class="f"><label>Date needed</label><input type="date" name="date"><div class="err"></div></div><div class="f"><label>Details (min 15 characters)</label><textarea name="details" rows="3"></textarea><div class="err"></div></div><button type="submit">Submit Request</button></form>
+   <h2 style="margin-top:16px">My Requests</h2><table><tr><th>Type</th><th>Date</th><th>Status</th></tr>${requests.map(r=>`<tr><td>${r.type}</td><td>${r.date}</td><td>${r.status}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">None yet.</td></tr>'}</table>`}
+  $('view').innerHTML=h+'</div>';bind()}
+function setErr(f,name,msg){const el=f.elements[name];el.parentElement.querySelector('.err').textContent=msg||'';return !msg}
+function bind(){
+  const pf=$('pf');if(pf)pf.onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(pf));
+    const ok=[setErr(pf,'name',/^[A-Za-z .'-]{3,}$/.test(v.name)?'':'Enter a valid name.'),setErr(pf,'email',/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(v.email)?'':'Invalid email.'),
+      setErr(pf,'phone',/^[6-9]\d{9}$/.test(v.phone)?'':'Mobile must be 10 digits.'),setErr(pf,'course',v.course.trim()?'':'Required.'),setErr(pf,'year',v.year.trim()?'':'Required.')].every(Boolean);
+    if(ok){profile={...profile,...v};store('profile',profile);$('who').textContent=profile.name+' | '+profile.roll;$('ps').textContent='Saved!'}};
+  const rf=$('rf');if(rf)rf.onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(rf));
+    const ok=[setErr(rf,'type',v.type?'':'Select a type.'),setErr(rf,'date',v.date?'':'Pick a date.'),setErr(rf,'details',v.details.trim().length>=15?'':'Write at least 15 characters.')].every(Boolean);
+    if(ok){requests.unshift({...v,status:'Submitted'});store('requests',requests);notes.unshift({id:Date.now(),t:`Your ${v.type} request was submitted.`,read:false});store('notes',notes);nav()}};
+}
+function mark(id){notes.find(n=>n.id===id).read=true;store('notes',notes);nav()}
+nav();
+</script></body></html>

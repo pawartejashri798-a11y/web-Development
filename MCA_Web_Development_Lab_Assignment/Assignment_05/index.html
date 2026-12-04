@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Q5 Shopping Cart</title><link rel="stylesheet" href="../common.css">
+<style>.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.p{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eee}.qty{width:60px}
+@media print{header,.noprint,.card:not(#inv){display:none}}</style></head><body>
+<header><h1>E-Commerce Shopping Cart</h1></header><main><div class="grid">
+<div class="card"><h2>Products</h2><div class="row"><input id="q" placeholder="Search..." oninput="drawP()"><select id="cat" onchange="drawP()"></select></div><div id="plist"></div></div>
+<div><div class="card"><h2>Cart</h2><div id="cart"></div>
+<div class="row"><input id="coupon" placeholder="Coupon code"><button onclick="applyCoupon()">Apply</button></div><div class="muted">Try: SAVE10 (10%), FLAT200 (Rs.200 off over Rs.2000)</div><div class="err" id="cerr"></div>
+<table id="totals"></table><br><button onclick="invoice()">Generate Invoice</button></div></div></div>
+<div class="card" id="inv" style="display:none"></div></main><script>
+const PRODUCTS=[
+{id:1,name:'Wireless Mouse',cat:'Electronics',price:799},{id:2,name:'Mechanical Keyboard',cat:'Electronics',price:3499},
+{id:3,name:'USB-C Cable',cat:'Electronics',price:299},{id:4,name:'Cotton T-Shirt',cat:'Clothing',price:599},
+{id:5,name:'Denim Jacket',cat:'Clothing',price:2499},{id:6,name:'JavaScript Book',cat:'Books',price:899},
+{id:7,name:'Python Book',cat:'Books',price:749},{id:8,name:'Notebook Pack',cat:'Stationery',price:199}];
+const TAX=0.18,COUPONS={SAVE10:{type:'pct',v:10},FLAT200:{type:'flat',v:200,min:2000}};
+let cart={},coupon=null;const $=id=>document.getElementById(id),inr=n=>'Rs.'+n.toFixed(2);
+$('cat').innerHTML='<option value="">All categories</option>'+[...new Set(PRODUCTS.map(p=>p.cat))].map(c=>`<option>${c}</option>`).join('');
+function drawP(){const q=$('q').value.toLowerCase(),c=$('cat').value;
+  $('plist').innerHTML=PRODUCTS.filter(p=>p.name.toLowerCase().includes(q)&&(!c||p.cat===c)).map(p=>
+  `<div class="p"><div><b>${p.name}</b><br><span class="muted">${p.cat} | ${inr(p.price)}</span></div><div class="row"><input class="qty" type="number" min="1" value="1" id="n${p.id}"><button onclick="add(${p.id})">Add</button></div></div>`).join('')||'<p class="muted">No products found.</p>'}
+function add(id){const n=Math.max(1,parseInt($('n'+id).value)||1);cart[id]=(cart[id]||0)+n;drawC()}
+function setQty(id,v){v=parseInt(v);if(!v||v<1)delete cart[id];else cart[id]=v;drawC()}
+function calc(){let sub=0;for(const id in cart)sub+=PRODUCTS.find(p=>p.id==id).price*cart[id];
+  let disc=0;if(coupon){const c=COUPONS[coupon];disc=c.type==='pct'?sub*c.v/100:(sub>=c.min?c.v:0)}
+  const taxable=sub-disc,tax=taxable*TAX;return{sub,disc,tax,total:taxable+tax}}
+function drawC(){const ids=Object.keys(cart);
+  $('cart').innerHTML=ids.length?ids.map(id=>{const p=PRODUCTS.find(x=>x.id==id);
+   return `<div class="p"><div>${p.name}<br><span class="muted">${inr(p.price)} each</span></div><div class="row"><input class="qty" type="number" value="${cart[id]}" onchange="setQty(${id},this.value)"><b>${inr(p.price*cart[id])}</b><button class="danger" onclick="setQty(${id},0)">x</button></div></div>`}).join(''):'<p class="muted">Cart is empty.</p>';
+  const t=calc();$('totals').innerHTML=`<tr><td>Subtotal</td><td>${inr(t.sub)}</td></tr><tr><td>Discount ${coupon?'('+coupon+')':''}</td><td>- ${inr(t.disc)}</td></tr><tr><td>GST (18%)</td><td>${inr(t.tax)}</td></tr><tr><th>Total</th><th>${inr(t.total)}</th></tr>`}
+function applyCoupon(){const c=$('coupon').value.trim().toUpperCase(),{sub}=calc();$('cerr').textContent='';
+  if(!COUPONS[c]){$('cerr').textContent='Invalid coupon.';coupon=null}
+  else if(COUPONS[c].min&&sub<COUPONS[c].min){$('cerr').textContent=`Minimum order Rs.${COUPONS[c].min} required.`;coupon=null}
+  else coupon=c;drawC()}
+function invoice(){if(!Object.keys(cart).length){alert('Cart is empty');return}
+  const t=calc(),no='INV-'+Date.now().toString().slice(-6);
+  $('inv').style.display='block';
+  $('inv').innerHTML=`<h2>Invoice ${no}</h2><p class="muted">Date: ${new Date().toLocaleString()}</p><table><tr><th>Item</th><th>Qty</th><th>Price</th><th>Amount</th></tr>`+
+  Object.keys(cart).map(id=>{const p=PRODUCTS.find(x=>x.id==id);return `<tr><td>${p.name}</td><td>${cart[id]}</td><td>${inr(p.price)}</td><td>${inr(p.price*cart[id])}</td></tr>`}).join('')+
+  `</table><p>Subtotal: ${inr(t.sub)}<br>Discount: ${inr(t.disc)}<br>GST: ${inr(t.tax)}<br><b>Grand Total: ${inr(t.total)}</b></p><button class="noprint" onclick="window.print()">Print / Save PDF</button>`;
+  $('inv').scrollIntoView()}
+drawP();drawC();
+</script></body></html>

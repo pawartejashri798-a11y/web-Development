@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Q12 Role-Based Dashboard</title><link rel="stylesheet" href="../common.css">
+<style>.layout{display:grid;grid-template-columns:200px 1fr;gap:16px}@media(max-width:700px){.layout{grid-template-columns:1fr}}
+nav button{display:block;width:100%;text-align:left;margin-bottom:6px;background:#e2e8f0;color:#111}nav button.act{background:#2563eb;color:#fff}</style></head><body>
+<header><div class="row" style="justify-content:space-between;margin:0"><h1>Role-Based Dashboard</h1><div>Role: <select id="role" onchange="setRole()"><option>Admin</option><option>Faculty</option><option>Student</option></select></div></div></header>
+<main><p class="muted">Demo only: client-side role restrictions are not secure authorization. Real systems must enforce permissions on the server.</p>
+<div class="layout"><nav class="card" id="nav"></nav><section id="view"></section></div></main><script>
+const $=id=>document.getElementById(id);
+let users=[{id:1,name:'Asha Patil',role:'Student'},{id:2,name:'Rohan Mehta',role:'Student'},{id:3,name:'Dr. Iyer',role:'Faculty'},{id:4,name:'System Admin',role:'Admin'}];
+let marks=[{student:'Asha Patil',subject:'JavaScript',marks:86},{student:'Rohan Mehta',subject:'JavaScript',marks:72}];
+const ME={Student:'Asha Patil',Faculty:'Dr. Iyer',Admin:'System Admin'};
+const MENU={Admin:['Overview','Users','Marks','Reports'],Faculty:['Overview','Marks','Students'],Student:['Overview','My Marks']};
+const PERM={Admin:{addUser:1,delUser:1,editMarks:1},Faculty:{editMarks:1},Student:{}};
+let role='Admin',page='Overview';
+function setRole(){role=$('role').value;page='Overview';nav()}
+function nav(){$('nav').innerHTML=MENU[role].map(m=>`<button class="${m===page?'act':''}" onclick="page='${m}';nav()">${m}</button>`).join('');render()}
+const can=a=>!!PERM[role][a];
+function render(){
+  let h=`<div class="card"><h2>${page}</h2>`;
+  if(page==='Overview')h+=`<p>Welcome, <b>${ME[role]}</b> (${role}).</p><p>Users: ${users.length} | Mark records: ${marks.length}</p><p class="muted">Your permissions: ${Object.keys(PERM[role]).join(', ')||'view only'}</p>`;
+  if(page==='Users'){h+=`<table><tr><th>Name</th><th>Role</th><th></th></tr>${users.map(u=>`<tr><td>${u.name}</td><td>${u.role}</td><td>${can('delUser')&&u.role!=='Admin'?`<button class="danger" onclick="delUser(${u.id})">Delete</button>`:''}</td></tr>`).join('')}</table>`;
+    if(can('addUser'))h+=`<div class="row" style="margin-top:10px"><input id="un" placeholder="Name"><select id="ur"><option>Student</option><option>Faculty</option></select><button onclick="addUser()">Add User</button></div>`}
+  if(page==='Marks'||page==='My Marks'){const rows=role==='Student'?marks.filter(m=>m.student===ME.Student):marks;
+    h+=`<table><tr><th>Student</th><th>Subject</th><th>Marks</th><th></th></tr>${rows.map((m,i)=>`<tr><td>${m.student}</td><td>${m.subject}</td><td>${m.marks}</td><td>${can('editMarks')?`<button onclick="editMark(${marks.indexOf(m)})">Edit</button>`:''}</td></tr>`).join('')}</table>`}
+  if(page==='Students')h+=`<ul>${users.filter(u=>u.role==='Student').map(u=>`<li>${u.name}</li>`).join('')}</ul>`;
+  if(page==='Reports')h+=`<p>Average marks: ${(marks.reduce((a,m)=>a+m.marks,0)/marks.length).toFixed(1)}</p><p>Highest: ${Math.max(...marks.map(m=>m.marks))}</p>`;
+  $('view').innerHTML=h+'</div>'}
+function addUser(){const n=$('un').value.trim();if(!can('addUser')||!n)return;users.push({id:Date.now(),name:n,role:$('ur').value});render()}
+function delUser(id){if(!can('delUser'))return;users=users.filter(u=>u.id!==id);render()}
+function editMark(i){if(!can('editMarks'))return alert('Not permitted');const v=prompt('New marks (0-100):',marks[i].marks);const n=Number(v);if(v!==null&&n>=0&&n<=100&&v.trim()!==''){marks[i].marks=n;render()}}
+nav();
+</script></body></html>

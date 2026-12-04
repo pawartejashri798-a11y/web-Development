@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Q3 Registration Form</title><link rel="stylesheet" href="../common.css">
+<style>.step{display:none}.step.active{display:block}.f{margin-bottom:12px}.f label{display:block;font-size:13px;margin-bottom:3px}.f input,.f select{width:100%}
+.bar{height:8px;background:#e5e7eb;border-radius:4px;margin:10px 0}.bar div{height:100%;background:#2563eb;border-radius:4px;transition:.3s}
+#strength{height:6px;border-radius:3px;margin-top:4px;width:0}input.bad{border-color:#dc2626}</style></head><body>
+<header><h1>Multi-Step Registration Form</h1></header><main><div class="card" style="max-width:560px;margin:auto">
+<div class="muted" id="stepLabel"></div><div class="bar"><div id="prog"></div></div>
+<form id="form" novalidate>
+<div class="step active"><h2>Step 1: Personal Details</h2>
+<div class="f"><label>Full Name *</label><input name="name"><div class="err"></div></div>
+<div class="f"><label>Email *</label><input name="email" type="email"><div class="err"></div></div>
+<div class="f"><label>Mobile (10 digits, starts 6-9) *</label><input name="mobile"><div class="err"></div></div></div>
+<div class="step"><h2>Step 2: Academic Details</h2>
+<div class="f"><label>Course *</label><select name="course"><option value="">-- Select --</option><option>BCA</option><option>MCA</option><option>B.Sc</option><option>M.Sc</option></select><div class="err"></div></div>
+<div class="f"><label>College *</label><input name="college"><div class="err"></div></div>
+<div class="f"><label>CGPA (0-10) *</label><input name="cgpa"><div class="err"></div></div></div>
+<div class="step"><h2>Step 3: Account</h2>
+<div class="f"><label>Password * (min 8, upper, lower, digit, special)</label><input name="password" type="password"><div id="strength"></div><div class="err"></div></div>
+<div class="f"><label>Confirm Password *</label><input name="confirm" type="password"><div class="err"></div></div></div>
+<div class="row"><button type="button" class="sec" id="prev">Back</button><button type="button" id="next">Next</button></div>
+</form><div id="preview" style="display:none"></div></div></main>
+<script>
+const rules={
+  name:v=>/^[A-Za-z][A-Za-z .'-]{2,}$/.test(v)||'Enter a valid name (letters only, min 3).',
+  email:v=>/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(v)||'Enter a valid email address.',
+  mobile:v=>/^[6-9]\d{9}$/.test(v)||'Mobile must be 10 digits starting with 6-9.',
+  course:v=>!!v||'Select a course.',
+  college:v=>v.trim().length>=3||'College name is required.',
+  cgpa:v=>(/^\d(\.\d{1,2})?$|^10(\.0{1,2})?$/.test(v))||'CGPA must be between 0 and 10.',
+  password:v=>/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/.test(v)||'Password is too weak.',
+  confirm:v=>v===form.password.value&&v!==''||'Passwords do not match.'
+};
+const form=document.getElementById('form'),steps=[...document.querySelectorAll('.step')];let cur=0;
+function check(el){const r=rules[el.name](el.value),e=el.parentElement.querySelector('.err');
+  e.textContent=r===true?'':r;el.classList.toggle('bad',r!==true);return r===true}
+function validStep(){return [...steps[cur].querySelectorAll('[name]')].map(check).every(Boolean)}
+function show(){steps.forEach((s,i)=>s.classList.toggle('active',i===cur));
+  document.getElementById('stepLabel').textContent=`Step ${cur+1} of ${steps.length}`;
+  document.getElementById('prog').style.width=((cur+1)/steps.length*100)+'%';
+  prev.disabled=cur===0;next.textContent=cur===steps.length-1?'Submit':'Next'}
+next.onclick=()=>{if(!validStep())return;if(cur<steps.length-1){cur++;show()}else submit()};
+prev.onclick=()=>{if(cur>0){cur--;show()}};
+form.addEventListener('blur',e=>{if(e.target.name)check(e.target)},true);
+form.addEventListener('input',e=>{if(e.target.classList.contains('bad'))check(e.target);
+  if(e.target.name==='password'){const v=e.target.value;let s=0;[/.{8,}/,/[a-z]/,/[A-Z]/,/\d/,/[^A-Za-z0-9]/].forEach(r=>s+=r.test(v));
+    const b=document.getElementById('strength');b.style.width=(s*20)+'%';b.style.background=s<3?'#dc2626':s<5?'#f59e0b':'#16a34a'}});
+function submit(){const d=Object.fromEntries(new FormData(form));delete d.password;delete d.confirm;
+  form.style.display='none';document.getElementById('stepLabel').textContent='Registration successful';
+  const p=document.getElementById('preview');p.style.display='block';
+  p.innerHTML='<h2 class="ok">Submitted Information</h2><table>'+Object.entries(d).map(([k,v])=>`<tr><th>${k}</th><td>${v.replace(/</g,'&lt;')}</td></tr>`).join('')+'</table>'}
+show();
+</script></body></html>

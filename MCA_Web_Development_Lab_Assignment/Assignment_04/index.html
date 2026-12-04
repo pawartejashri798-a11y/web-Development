@@ -1,0 +1,55 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Q4 Online Examination</title><link rel="stylesheet" href="../common.css">
+<style>.opt{display:block;padding:10px;border:1px solid #cbd5e1;border-radius:6px;margin:6px 0;cursor:pointer}.opt.sel{background:#dbeafe;border-color:#2563eb}
+.nav button{width:38px;margin:2px;background:#e2e8f0;color:#111}.nav .ans{background:#86efac}.nav .cur{outline:2px solid #2563eb}.nav .flag{background:#fde68a}
+#timer{font-size:22px;font-weight:700}.rt{color:#16a34a}.rf{color:#dc2626}</style></head><body>
+<header><h1>Online Examination System</h1></header><main>
+<div class="card" id="start"><h2>JavaScript Basics Test</h2><p>10 questions | 5 minutes | +4 for correct, -1 for wrong, 0 for unanswered.</p><button onclick="startExam()">Start Exam</button></div>
+<div id="exam" style="display:none"><div class="card row" style="justify-content:space-between"><span>Question <b id="qn"></b></span><span id="timer"></span></div>
+<div class="card"><h2 id="q"></h2><div id="opts"></div>
+<div class="row"><button class="sec" onclick="go(-1)">Previous</button><button class="sec" onclick="go(1)">Next</button><button class="sec" onclick="clearAns()">Clear</button><button class="sec" onclick="flag()">Mark for review</button><button class="danger" onclick="finish()">Submit</button></div></div>
+<div class="card"><h2>Navigator</h2><div class="nav" id="nav"></div></div></div>
+<div class="card" id="result" style="display:none"></div></main><script>
+const BANK=[
+["Which keyword declares a block-scoped variable?",["var","let","define","static"],1],
+["typeof null returns?",["'null'","'undefined'","'object'","'number'"],2],
+["Which method adds an element to the end of an array?",["push()","pop()","shift()","unshift()"],0],
+["What does === check?",["Value only","Type only","Value and type","Reference only"],2],
+["Which is NOT a JavaScript data type?",["Symbol","BigInt","Float","Boolean"],2],
+["Output of 2 + '2'?",["4","22","NaN","Error"],1],
+["Which function parses a string to an integer?",["parseInt()","toInt()","Number.int()","parseNum()"],0],
+["Which event fires when a button is clicked?",["onpress","onclick","onhit","onsubmit"],1],
+["What does JSON.stringify do?",["Parses JSON","Object to string","String to object","Deletes JSON"],1],
+["Which array method creates a new array from a callback's results?",["forEach","map","reduce","splice"],1],
+["Which keyword stops a loop immediately?",["stop","exit","break","return only"],2],
+["Array.isArray([]) returns?",["true","false","undefined","error"],0]];
+const TOTAL_Q=10,SECS=300,POS=4,NEG=1;
+let qs=[],ans=[],flags=[],idx=0,left=SECS,tid;
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function startExam(){
+  qs=shuffle(BANK).slice(0,TOTAL_Q).map(([t,o,c])=>{const items=shuffle(o.map((x,i)=>({x,ok:i===c})));return{t,items}});
+  ans=Array(qs.length).fill(null);flags=Array(qs.length).fill(false);idx=0;left=SECS;
+  $('start').style.display='none';$('exam').style.display='block';
+  tid=setInterval(()=>{left--;tick();if(left<=0){clearInterval(tid);finish(true)}},1000);tick();draw();
+}
+function tick(){const m=Math.floor(left/60),s=left%60;$('timer').textContent=`${m}:${String(s).padStart(2,'0')}`;$('timer').style.color=left<=30?'#dc2626':''}
+function draw(){
+  const q=qs[idx];$('qn').textContent=`${idx+1} / ${qs.length}`;$('q').textContent=q.t;
+  $('opts').innerHTML=q.items.map((o,i)=>`<label class="opt ${ans[idx]===i?'sel':''}"><input type="radio" name="o" ${ans[idx]===i?'checked':''} onchange="pick(${i})"> ${o.x}</label>`).join('');
+  $('nav').innerHTML=qs.map((_,i)=>`<button class="${ans[i]!==null?'ans':''} ${flags[i]?'flag':''} ${i===idx?'cur':''}" onclick="idx=${i};draw()">${i+1}</button>`).join('');
+}
+const pick=i=>{ans[idx]=i;draw()},go=d=>{idx=Math.min(qs.length-1,Math.max(0,idx+d));draw()},clearAns=()=>{ans[idx]=null;draw()},flag=()=>{flags[idx]=!flags[idx];draw()};
+function finish(auto){
+  if(!auto&&!confirm('Submit the exam now?'))return;
+  clearInterval(tid);let c=0,w=0,u=0;
+  const rows=qs.map((q,i)=>{const a=ans[i],st=a===null?'u':q.items[a].ok?'c':'w';st==='c'?c++:st==='w'?w++:u++;
+    const right=q.items.find(o=>o.ok).x;
+    return `<tr><td>${i+1}</td><td>${q.t}</td><td>${a===null?'-':q.items[a].x}</td><td>${right}</td><td class="${st==='c'?'rt':st==='w'?'rf':''}">${st==='c'?'Correct':st==='w'?'Wrong':'Skipped'}</td></tr>`}).join('');
+  const score=c*POS-w*NEG,max=qs.length*POS;
+  $('exam').style.display='none';$('result').style.display='block';
+  $('result').innerHTML=`<h2>${auto?'Time up - auto submitted':'Result'}</h2>
+  <p>Score: <b>${score} / ${max}</b> (${(score/max*100).toFixed(1)}%) | Correct: ${c} | Wrong: ${w} | Skipped: ${u} | Accuracy: ${c+w?(c/(c+w)*100).toFixed(0):0}% | Time used: ${SECS-left}s</p>
+  <table><tr><th>#</th><th>Question</th><th>Your answer</th><th>Correct</th><th>Status</th></tr>${rows}</table><br><button onclick="location.reload()">Retake</button>`;
+}
+</script></body></html>
